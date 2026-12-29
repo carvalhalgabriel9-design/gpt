@@ -1,0 +1,166 @@
+TALOS GPT - MENU DE ABERTURA DO PRIVADO E DO PUBLICO
+Guia e codigo do menu inicial
+
+============================================================
+1. PARA QUE SERVE ESTE ARQUIVO
+============================================================
+
+Este arquivo contem um codigo Python para mostrar um menu inicial do TALOS.
+Por esse menu, a pessoa escolhe qual programa abrir:
+
+1 - TALOS PRIVADO
+2 - TALOS PUBLICO (DEMO)
+3 - ESPACO GAMER (reservado para o futuro; nao abre jogos nesta versao)
+4 - Sair
+
+O menu inicial nao substitui os menus que ja existem dentro de talos.py e
+ talos_publico.py. Ele apenas abre os programas existentes. Assim, o menu
+proprio do Privado ou o menu classico do Publico continua sendo exibido pelo
+respectivo programa.
+
+============================================================
+2. CAMINHOS DOS PROGRAMAS
+============================================================
+
+TALOS PRIVADO:
+H:\Privado\Sistema\talos.py
+
+TALOS PUBLICO (DEMO):
+H:\Publico\Sistema\talos_publico.py
+
+O codigo verifica se cada arquivo existe antes de tentar abri-lo.
+Se um caminho estiver diferente no computador, sera preciso corrigir somente
+a constante correspondente no inicio do codigo.
+
+============================================================
+3. CODIGO PYTHON COMPLETO DO MENU INICIAL
+============================================================
+
+Salve este codigo como:
+H:\Privado\Sistema\menu_inicial_talos.py
+
+CODIGO:
+
+from pathlib import Path
+import subprocess
+import sys
+
+# Caminhos dos programas TALOS no cartao/unidade H:
+ARQUIVO_PRIVADO = Path(r"H:\Privado\Sistema\talos.py")
+ARQUIVO_PUBLICO = Path(r"H:\Publico\Sistema\talos_publico.py")
+
+
+def abrir_programa(caminho: Path, nome: str) -> None:
+    """Abre um dos programas TALOS sem alterar seu codigo."""
+    if not caminho.is_file():
+        print("\nNao encontrei o arquivo:")
+        print(caminho)
+        print("Confira se a unidade H: esta conectada e se o caminho esta correto.")
+        input("\nPressione ENTER para voltar ao menu...")
+        return
+
+    print(f"\nAbrindo {nome}...")
+    try:
+        # Usa o mesmo Python 3.12 que iniciou este menu.
+        subprocess.run(
+            [sys.executable, str(caminho)],
+            cwd=str(caminho.parent),
+            check=False
+        )
+    except OSError as erro:
+        print("Nao foi possivel abrir o programa:", erro)
+        input("\nPressione ENTER para voltar ao menu...")
+
+
+def mostrar_menu() -> None:
+    while True:
+        print("\n========================================")
+        print("             TALOS GPT")
+        print("========================================")
+        print("1 - Abrir TALOS PRIVADO")
+        print("2 - Abrir TALOS PUBLICO (DEMO)")
+        print("3 - ESPACO GAMER (reservado; sem jogos)")
+        print("4 - Sair")
+        print("========================================")
+
+        escolha = input("Escolha uma opcao: ").strip()
+
+        if escolha == "1":
+            abrir_programa(ARQUIVO_PRIVADO, "TALOS PRIVADO")
+        elif escolha == "2":
+            abrir_programa(ARQUIVO_PUBLICO, "TALOS PUBLICO (DEMO)")
+        elif escolha == "3":
+            print("\nESPACO GAMER")
+            print("Area reservada para os gamers.")
+            print("Nenhum jogo esta incluido ou sera iniciado nesta versao.")
+            input("\nPressione ENTER para voltar ao menu...")
+        elif escolha == "4":
+            print("Encerrando o menu inicial do TALOS.")
+            break
+        else:
+            print("Opcao invalida. Digite 1, 2, 3 ou 4.")
+
+
+if __name__ == "__main__":
+    mostrar_menu()
+
+
+============================================================
+4. COMO EXECUTAR
+============================================================
+
+1. Confirme que a unidade H: esta conectada.
+2. Salve o codigo acima como:
+   H:\Privado\Sistema\menu_inicial_talos.py
+3. Abra o PowerShell.
+4. Execute:
+
+python "H:\Privado\Sistema\menu_inicial_talos.py"
+
+O menu inicial aparecera no PowerShell. Escolha 1 para abrir o TALOS Privado
+ou 2 para abrir o TALOS Publico Demo. Depois de fechar o programa escolhido,
+o menu inicial volta a aparecer.
+
+============================================================
+5. MENU CLASSICO DO TALOS PUBLICO
+============================================================
+
+Pela versao publica descrita no projeto, o menu classico de talos_publico.py
+tem estas opcoes:
+
+1 - Conversar
+2 - Conhecimentos
+3 - Calculadora
+4 - Ensinar conhecimentos
+5 - Configuracoes
+6 - Sair
+
+A versao publica nao inclui jogos neste momento. O espaco gamer fica apenas
+reservado no menu inicial; ele nao instala, baixa ou inicia jogos.
+
+============================================================
+6. SOBRE O MENU PRIVADO
+============================================================
+
+O menu inicial chama o arquivo existente:
+H:\Privado\Sistema\talos.py
+
+Ele nao inventa nem substitui as opcoes internas do menu privado. O menu
+privado que estiver programado nesse arquivo sera aberto normalmente.
+Este guia nao altera conhecimentos, memorias, arquivos ou progresso do TALOS.
+
+============================================================
+7. OBSERVACOES IMPORTANTES
+============================================================
+
+- O menu inicial e um arquivo separado. Ele nao modifica talos.py nem
+  talos_publico.py.
+- O menu usa o mesmo interpretador Python que foi usado para inicia-lo.
+- A conexao Arduino COM3 e uma parte separada. Este menu nao abre a COM3;
+  a conexao serial continua sendo feita pelo programa TALOS correspondente.
+- Se os arquivos tiverem outros nomes ou estiverem em pastas diferentes,
+  os dois caminhos no inicio do codigo precisarao ser atualizados.
+- Antes de alterar os menus internos do Privado ou do Publico, faca uma copia
+  de seguranca dos arquivos originais.
+
+FIM DO GUIA

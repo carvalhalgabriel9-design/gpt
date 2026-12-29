@@ -1,0 +1,475 @@
+TALOS GPT - CONEXAO DO ARDUINO UNO PELA COM3
+Guia de configuracao, testes e codigos
+
+============================================================
+1. O QUE JA DESCOBRIMOS NESTA CONVERSA
+============================================================
+
+Computador: Windows 11
+Python instalado: Python 3.12.10
+Placa: Arduino Uno
+Conexao fisica: cabo USB
+Porta serial identificada: COM3
+Velocidade serial usada pelo projeto: 9600 baud
+Biblioteca Python: pyserial
+
+Como identificamos a porta:
+- Com o Arduino conectado, apareceram COM3, COM8 e COM9.
+- Desconectamos o cabo USB do Arduino.
+- COM3 desapareceu; COM8 e COM9 continuaram aparecendo.
+- Portanto, naquele momento, a porta do Arduino era COM3.
+- O Arduino foi conectado novamente.
+
+O comando `py` nao e reconhecido neste Windows. Por isso, use `python` nos comandos, e nao `py -3.12`.
+O comando de teste que abriu a COM3 funcionou. Isso confirmou que o Python conseguiu abrir a porta serial COM3.
+
+IMPORTANTE:
+COM3 e o nome da porta USB/serial no Windows. Nao e o pino digital 3 nem o pino 13 do Arduino. A porta pode mudar se o Arduino for conectado a outra entrada USB ou se o Windows atribuir outra porta.
+
+============================================================
+2. COMANDOS DO POWERSHELL
+============================================================
+
+Abra o PowerShell e execute estes comandos, um de cada vez.
+
+2.1 Conferir a versao do Python:
+
+python --version
+
+Resultado esperado:
+Python 3.12.10
+
+2.2 Instalar ou atualizar a biblioteca de comunicacao:
+
+python -m pip install pyserial
+
+2.3 Mostrar as portas seriais encontradas:
+
+python -m serial.tools.list_ports
+
+A lista deve incluir COM3 enquanto o Arduino estiver conectado.
+
+2.4 Testar se o Python consegue abrir a COM3:
+
+python -c "import serial; a=serial.Serial('COM3',9600,timeout=2); print('TALOS conectado ao Arduino na COM3!'); a.close()"
+
+Resultado esperado:
+TALOS conectado ao Arduino na COM3!
+
+Esse teste abre a porta e depois a fecha. Ele nao envia comandos nem altera o programa gravado no Arduino.
+
+============================================================
+3. CODIGO PYTHON PARA CONFERIR A COM3 E CONECTAR
+============================================================
+
+Este programa verifica se COM3 aparece na lista de portas e, se aparecer, abre a comunicacao serial. Salve, por exemplo, como:
+H:\Privado\Sistema\teste_conexao_arduino.py
+
+CODIGO:
+
+import sys
+import time
+import serial
+from serial.tools import list_ports
+
+PORTA_ARDUINO = "COM3"
+VELOCIDADE = 9600
+
+
+def main():
+    print("====================================")
+    print("       TALOS - CONEXAO ARDUINO")
+    print("====================================")
+    print("Python:", sys.version.split()[0])
+    print("Procurando a porta", PORTA_ARDUINO, "...")
+
+    portas = list(list_ports.comports())
+
+    if not portas:
+        print("Nenhuma porta serial foi encontrada.")
+        return
+
+    print("Portas encontradas:")
+    for porta in portas:
+        print(" -", porta.device, "|", porta.description)
+
+    porta_encontrada = any(p.device.upper() == PORTA_ARDUINO for p in portas)
+
+    if not porta_encontrada:
+        print("\nA porta COM3 nao apareceu.")
+        print("Confira o cabo USB e execute novamente a listagem de portas.")
+        return
+
+    try:
+        with serial.Serial(
+            port=PORTA_ARDUINO,
+            baudrate=VELOCIDADE,
+            timeout=0.5,
+            write_timeout=2
+        ) as arduino:
+            # O Arduino Uno pode reiniciar quando a porta serial e aberta.
+            time.sleep(2)
+            arduino.reset_input_buffer()
+
+            print("\nConexao aberta com sucesso!")
+            print("Placa esperada: Arduino Uno")
+            print("Porta:", PORTA_ARDUINO)
+            print("Velocidade:", VELOCIDADE)
+            print("Digite uma mensagem para enviar ao Arduino.")
+            print("Digite sair para encerrar.\n")
+
+            while True:
+                mensagem = input("TALOS > ")
+
+                if mensagem.strip().lower() == "sair":
+                    break
+
+                # Envia a mensagem terminada em nova linha.
+                arduino.write((mensagem + "\n").encode("utf-8"))
+                arduino.flush()
+
+                # Le as linhas que o Arduino devolver.
+                recebeu_resposta = False
+                while True:
+                    resposta = arduino.readline().decode(
+                        "utf-8", errors="replace"
+                    ).strip()
+
+                    if not resposta:
+                        break
+
+                    print("ARDUINO >", resposta)
+                    recebeu_resposta = True
+
+                if not recebeu_resposta:
+                    print("(Nenhuma resposta recebida nesta tentativa.)")
+
+    except serial.SerialException as erro:
+        print("Nao foi possivel abrir ou usar a porta", PORTA_ARDUINO)
+        print("Detalhes:", erro)
+        print("Feche o Monitor Serial da Arduino IDE e tente novamente.")
+
+    print("\nConexao encerrada.")
+
+
+if __name__ == "__main__":
+    main()
+
+
+Para executar o arquivo:
+
+python "H:\Privado\Sistema\teste_conexao_arduino.py"
+
+Observacao: este e um programa de teste separado. Ele nao substitui nem altera o arquivo principal talos.py.
+
+============================================================
+4. CODIGO ARDUINO SIMPLES PARA TESTAR A COMUNICACAO
+============================================================
+
+ATENCAO: este e somente um sketch de teste. Carregar este codigo no Arduino substitui o sketch que ja estiver gravado na placa. Nao carregue se quiser manter o programa atual do TALOS.
+
+Ele recebe uma linha enviada pelo Python e devolve "Recebi: ...".
+
+CODIGO:
+
+void setup() {
+  Serial.begin(9600);
+  Serial.setTimeout(1000);
+  Serial.println("ARDUINO PRONTO!");
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    String mensagem = Serial.readStringUntil('\n');
+    mensagem.trim();
+
+    Serial.print("Recebi: ");
+    Serial.println(mensagem);
+  }
+}
+
+============================================================
+5. SOBRE O SKETCH ORIGINAL DO TALOS
+============================================================
+
+O sketch original do Arduino que foi compartilhado nesta conversa ja contem:
+
+- Serial.begin(9600) no setup().
+- Serial.available() no loop() para receber caracteres pela USB.
+- Leitura da mensagem ate receber ENTER (\n ou \r).
+- Respostas usando Serial.println().
+
+Portanto, se esse sketch original continua gravado na placa, ele ja esta preparado para comunicacao serial a 9600 baud. Em principio, nao e necessario carregar o sketch simples de teste da secao 4.
+
+O sketch original entende comandos como AJUDA, OI/OLA e comandos relacionados a sites. O codigo Python deve enviar cada mensagem terminada em nova linha (\n), como no programa da secao 3.
+
+O programa original tambem usa a porta serial para mostrar respostas. O Monitor Serial da Arduino IDE e o programa Python nao podem usar COM3 ao mesmo tempo. Feche o Monitor Serial antes de executar o Python.
+
+
+5.1 SKETCH ORIGINAL DO TALOS COMPARTILHADO NA CONVERSA
+
+Este e o codigo original que foi compartilhado para o Arduino Uno. Ele ja usa a serial a 9600 baud. Se este for o codigo atualmente gravado na placa, o Python pode conversar com ele usando o programa da secao 3.
+
+CODIGO COMPLETO:
+
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+// ARDUINO ASSISTANT OFFLINE
+// Placa: Arduino Uno
+
+char pergunta[80];
+char texto[80];
+byte posicao = 0;
+
+void setup() {
+  Serial.begin(9600);
+
+  Serial.println("================================");
+  Serial.println("      ARDUINO ASSISTANT");
+  Serial.println("================================");
+  Serial.println("Assistente iniciado!");
+  Serial.println("Digite AJUDA para ver comandos.");
+  Serial.println();
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+
+    if (c == '\n' || c == '\r') {
+      if (posicao > 0) {
+        pergunta[posicao] = '\0';
+        responder();
+        posicao = 0;
+      }
+    }
+    else if (posicao < sizeof(pergunta) - 1) {
+      pergunta[posicao++] = c;
+    }
+  }
+}
+
+void responder() {
+  strcpy(texto, pergunta);
+
+  for (byte i = 0; texto[i]; i++) {
+    texto[i] = tolower(texto[i]);
+  }
+
+  Serial.println();
+
+  if (strstr(texto, "ajuda") || strstr(texto, "comandos")) {
+    Serial.println("ASSISTENTE: COMANDOS:");
+    Serial.println("Oi");
+    Serial.println("Quanto e 10 + 20?");
+    Serial.println("Qual e a URL do YouTube?");
+    Serial.println("Abrir YouTube");
+    Serial.println("Abrir Google");
+    Serial.println("Abrir Wikipedia");
+    Serial.println("Abrir GitHub");
+    Serial.println("Abrir OpenAI");
+  }
+
+  else if (strstr(texto, "youtube")) {
+    site("YouTube", "https://www.youtube.com");
+  }
+
+  else if (strstr(texto, "google")) {
+    site("Google", "https://www.google.com");
+  }
+
+  else if (strstr(texto, "wikipedia")) {
+    site("Wikipedia", "https://www.wikipedia.org");
+  }
+
+  else if (strstr(texto, "github")) {
+    site("GitHub", "https://github.com");
+  }
+
+  else if (strstr(texto, "openai")) {
+    site("OpenAI", "https://openai.com");
+  }
+
+  else if (strstr(texto, "quanto") ||
+           strstr(texto, "calcule")) {
+    calcular();
+  }
+
+  else if (strstr(texto, "oi") ||
+           strstr(texto, "ola")) {
+    Serial.println("ASSISTENTE: Ola! Como posso ajudar?");
+  }
+
+  else {
+    Serial.println("ASSISTENTE: Ainda nao conheco esse comando.");
+    Serial.println("Digite AJUDA para ver as opcoes.");
+  }
+
+  Serial.println();
+}
+
+void site(const char* nome, const char* url) {
+  bool abrir = strstr(texto, "abrir") != NULL;
+
+  Serial.print("ASSISTENTE: URL de ");
+  Serial.print(nome);
+  Serial.print(": ");
+  Serial.println(url);
+
+  if (abrir) {
+    Serial.print("OPEN:");
+    Serial.println(url);
+    Serial.println("ASSISTENTE: Enviando para o navegador!");
+  }
+}
+
+void calcular() {
+  char* inicio = pergunta;
+  char* fim;
+
+  long n1 = strtol(inicio, &fim, 10);
+
+  if (fim == inicio) {
+    Serial.println("ASSISTENTE: Nao encontrei o primeiro numero.");
+    return;
+  }
+
+  while (*fim == ' ') fim++;
+
+  char op = *fim;
+
+  if (op != '+' && op != '-' &&
+      op != 'x' && op != 'X' &&
+      op != '*' && op != '/') {
+    Serial.println("ASSISTENTE: Operacao nao reconhecida.");
+    return;
+  }
+
+  inicio = fim + 1;
+  long n2 = strtol(inicio, &fim, 10);
+
+  if (inicio == fim) {
+    Serial.println("ASSISTENTE: Nao encontrei o segundo numero.");
+    return;
+  }
+
+  Serial.print("ASSISTENTE: Resultado = ");
+
+  switch (op) {
+    case '+': Serial.println(n1 + n2); break;
+    case '-': Serial.println(n1 - n2); break;
+    case 'x':
+    case 'X':
+    case '*': Serial.println(n1 * n2); break;
+    case '/':
+      if (n2 == 0) {
+        Serial.println("Divisao por zero nao permitida!");
+      } else {
+        Serial.println((float)n1 / n2, 2);
+      }
+      break;
+  }
+}
+
+Observacao: o bloco acima e a versao original compartilhada na conversa. A alteracao proposta para o LED verde D9 foi discutida separadamente e ainda nao foi confirmada como gravada na placa. Nao presuma que o LED ja esta integrado ao Python.
+
+============================================================
+6. COMO FAZER O TESTE
+============================================================
+
+1. Conecte o Arduino Uno ao computador pelo cabo USB.
+2. Feche o Monitor Serial da Arduino IDE, caso esteja aberto.
+3. Abra o PowerShell.
+4. Execute:
+
+   python -m serial.tools.list_ports
+
+5. Confira se COM3 aparece.
+6. Execute o teste de conexao da secao 2.4 ou o programa Python da secao 3.
+7. Se estiver usando o sketch original do TALOS, teste primeiro uma mensagem simples, por exemplo:
+
+   oi
+
+8. Observe as linhas devolvidas pelo Arduino.
+9. Para encerrar o programa Python da secao 3, digite:
+
+   sair
+
+============================================================
+7. PROBLEMAS COMUNS
+============================================================
+
+ERRO: "py nao e reconhecido"
+Solucao: neste computador, use `python` em vez de `py`. O Python 3.12.10 foi confirmado com `python --version`.
+
+ERRO: "No module named serial"
+Solucao:
+python -m pip install pyserial
+
+ERRO: "Access is denied" ou "PermissionError" na COM3
+Solucao: feche o Monitor Serial da Arduino IDE e qualquer outro programa que esteja usando COM3. Depois tente novamente.
+
+ERRO: "could not open port COM3" ou porta nao encontrada
+Solucao:
+- Confira se o cabo USB esta conectado.
+- Execute `python -m serial.tools.list_ports`.
+- Se COM3 nao aparecer, desconecte e conecte o Arduino e confira qual porta desaparece/aparece.
+- Se o Windows atribuir outra porta, atualize PORTA_ARDUINO no programa Python para a porta identificada.
+
+A porta COM3 nao e permanente em todos os computadores. A identificacao COM3 foi confirmada neste computador pelo teste de desconectar o Arduino.
+
+============================================================
+8. O QUE JA FOI CONFIRMADO E O QUE FALTA
+============================================================
+
+JA CONFIRMADO:
+- Python 3.12.10 instalado e executando pelo comando `python`.
+- O comando `py` nao esta disponivel no PowerShell deste computador.
+- A biblioteca pyserial esta disponivel, pois o teste com `import serial` foi executado com sucesso.
+- COM3 foi identificada como a porta do Arduino ao desconectar o USB e observar que COM3 desapareceu, enquanto COM8 e COM9 permaneceram.
+- O Arduino foi reconectado.
+- O Python conseguiu abrir COM3 a 9600 baud; o comando de teste imprimiu a mensagem de conexao bem-sucedida.
+
+AINDA FALTA:
+- Executar um teste de envio e recebimento de mensagem com o sketch que estiver atualmente gravado no Arduino.
+- Integrar a conexao COM3 ao arquivo principal do TALOS em H:\Privado\Sistema\talos.py, sem apagar as funcoes e os conhecimentos existentes.
+- A integracao do LED verde no pino D9 para piscar enquanto o usuario digita e uma etapa separada. Ela exige que o Python envie um sinal ao Arduino durante a digitacao; abrir a COM3, sozinho, nao faz o LED piscar.
+
+============================================================
+9. CONFIGURACAO RESUMIDA DO TALOS
+============================================================
+
+PORTA_ARDUINO = "COM3"
+VELOCIDADE = 9600
+PLACA = "Arduino Uno"
+PYTHON = "3.12.10"
+BIBLIOTECA = "pyserial"
+
+Comando recomendado para executar scripts Python neste computador:
+python caminho_do_arquivo.py
+
+Fim do guia.
+
+============================================================
+9. MENU INICIAL PARA ABRIR O TALOS PRIVADO OU PUBLICO
+============================================================
+
+Tambem foi preparado um arquivo TXT separado com o codigo do menu inicial:
+TALOS_Menus_Privado_Publico.txt
+
+Esse menu inicial oferece:
+1 - Abrir TALOS Privado (H:\Privado\Sistema\talos.py)
+2 - Abrir TALOS Publico Demo (H:\Publico\Sistema\talos_publico.py)
+3 - Espaco Gamer reservado (sem jogos nesta versao)
+4 - Sair
+
+O menu inicial chama os programas existentes. Ele nao substitui nem reescreve
+os menus internos, os conhecimentos ou as memorias do Privado e do Publico.
+O TXT separado inclui o codigo Python completo e o comando para executa-lo.
+
+IMPORTANTE: o menu inicial nao conecta automaticamente a COM3. A conexao
+serial continua sendo feita pelo codigo de comunicacao Arduino/Python descrito
+nas secoes anteriores. Nao deixe o Monitor Serial da Arduino IDE aberto quando
+o TALOS estiver usando a COM3.
