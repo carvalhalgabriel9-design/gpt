@@ -1,0 +1,5 @@
+ PUBLICO python "H:\TALOS publico\Sistema\talos_publico.py"
+ 
+PRIVADO python "H:\Privado\Sistema\talos.py"
+ PARA ARDUINO UNO E
+ POWERSHELL
