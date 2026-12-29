@@ -1,0 +1,152 @@
+// ======================================
+// TALOS GPT - ARDUINO UNO
+// Comunicação USB com Python
+// LED VERMELHO: D3
+// LED VERDE: D9
+// VELOCIDADE: 9600
+// ======================================
+
+const int LED_VERMELHO = 3;
+const int LED_VERDE = 9;
+
+enum Modo {
+  AUTOMATICO,
+  MANUAL
+};
+
+Modo modo = AUTOMATICO;
+
+int etapa = 0;
+unsigned long tempoAnterior = 0;
+
+bool vermelhoManual = false;
+bool verdeManual = false;
+
+void atualizarLEDs() {
+  digitalWrite(LED_VERMELHO, vermelhoManual ? HIGH : LOW);
+  digitalWrite(LED_VERDE, verdeManual ? HIGH : LOW);
+}
+
+void iniciarPisca() {
+  modo = AUTOMATICO;
+  etapa = 0;
+
+  digitalWrite(LED_VERMELHO, HIGH);
+  digitalWrite(LED_VERDE, LOW);
+
+  tempoAnterior = millis();
+}
+
+void receberComando(char comando) {
+  switch (comando) {
+
+    // Ativar pisca-pisca automático
+    case 'T':
+      iniciarPisca();
+      break;
+
+    // Ligar os dois LEDs
+    case '1':
+      modo = MANUAL;
+      vermelhoManual = true;
+      verdeManual = true;
+      atualizarLEDs();
+      break;
+
+    // Desligar os dois LEDs
+    case '0':
+      modo = MANUAL;
+      vermelhoManual = false;
+      verdeManual = false;
+      atualizarLEDs();
+      break;
+
+    // Ligar vermelho
+    case 'R':
+      modo = MANUAL;
+      vermelhoManual = true;
+      atualizarLEDs();
+      break;
+
+    // Desligar vermelho
+    case 'r':
+      modo = MANUAL;
+      vermelhoManual = false;
+      atualizarLEDs();
+      break;
+
+    // Ligar verde
+    case 'G':
+      modo = MANUAL;
+      verdeManual = true;
+      atualizarLEDs();
+      break;
+
+    // Desligar verde
+    case 'g':
+      modo = MANUAL;
+      verdeManual = false;
+      atualizarLEDs();
+      break;
+  }
+}
+
+void atualizarPisca() {
+  if (modo != AUTOMATICO) {
+    return;
+  }
+
+  unsigned long agora = millis();
+
+  if (agora - tempoAnterior >= 500) {
+    tempoAnterior = agora;
+
+    switch (etapa) {
+
+      // Vermelho aceso
+      case 0:
+        digitalWrite(LED_VERMELHO, LOW);
+        etapa = 1;
+        break;
+
+      // Verde aceso
+      case 1:
+        digitalWrite(LED_VERDE, HIGH);
+        etapa = 2;
+        break;
+
+      // Verde apagado
+      case 2:
+        digitalWrite(LED_VERDE, LOW);
+        etapa = 3;
+        break;
+
+      // Começar novamente pelo vermelho
+      case 3:
+        digitalWrite(LED_VERMELHO, HIGH);
+        etapa = 0;
+        break;
+    }
+  }
+}
+
+void setup() {
+  pinMode(LED_VERMELHO, OUTPUT);
+  pinMode(LED_VERDE, OUTPUT);
+
+  Serial.begin(9600);
+
+  iniciarPisca();
+}
+
+void loop() {
+
+  // Comunicação com Python
+  while (Serial.available() > 0) {
+    char comando = Serial.read();
+    receberComando(comando);
+  }
+
+  // Pisca-pisca automático
+  atualizarPisca();
+}
